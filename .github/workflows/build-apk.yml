@@ -16,11 +16,9 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install Android SDK packages
-        run: yes | sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: Install Android SDK Packages
+        run: |
+          echo "y" | sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -30,13 +28,15 @@ jobs:
       - name: Extract Android project
         run: |
           unzip -q UuDai360_Android_Project.zip -d project
-          # Tự động tìm thư mục chứa file build.gradle của app (đề phòng file zip có thư mục bọc ngoài)
           PROJECT_DIR=$(find project -name "settings.gradle*" -exec dirname {} \; | head -n 1)
+          if [ -z "$PROJECT_DIR" ]; then
+            PROJECT_DIR="project"
+          fi
           echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
 
       - name: Build debug APK
         run: |
-          cd "$PROJECT_DIR"
+          cd "${{ env.PROJECT_DIR }}"
           if [ -f "./gradlew" ]; then
             chmod +x ./gradlew
             ./gradlew assembleDebug
