@@ -1,3 +1,4 @@
+
 name: Build UuDai360 APK
 
 on:
@@ -6,6 +7,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
@@ -18,10 +20,12 @@ jobs:
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
-
-      - name: Install Android SDK Packages
-        run: |
-          yes | sdkmanager "platforms;android-35" "build-tools;35.0.0"
+        with:
+          packages: |
+            platform-tools
+            platforms;android-35
+            build-tools;35.0.0
+          accept-android-sdk-licenses: true
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -33,19 +37,15 @@ jobs:
           unzip -q UuDai360_Android_Project.zip -d project
           PROJECT_DIR=$(find project -name "settings.gradle*" -exec dirname {} \; | head -n 1)
           if [ -z "$PROJECT_DIR" ]; then
-            PROJECT_DIR="project"
+            echo "Cannot find Android project"
+            exit 1
           fi
           echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
 
       - name: Build debug APK
         run: |
-          cd "${{ env.PROJECT_DIR }}"
-          if [ -f "./gradlew" ]; then
-            chmod +x ./gradlew
-            ./gradlew assembleDebug
-          else
-            gradle assembleDebug
-          fi
+          cd "$PROJECT_DIR"
+          gradle assembleDebug
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
