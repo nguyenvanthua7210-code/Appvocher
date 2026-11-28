@@ -20,7 +20,7 @@ jobs:
         uses: android-actions/setup-android@v3
 
       - name: Install Android SDK packages
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+        run: yes | sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -29,14 +29,23 @@ jobs:
 
       - name: Extract Android project
         run: |
-          unzip UuDai360_Android_Project.zip -d project
-          test -f project/app/build.gradle
+          unzip -q UuDai360_Android_Project.zip -d project
+          # Tự động tìm thư mục chứa file build.gradle của app (đề phòng file zip có thư mục bọc ngoài)
+          PROJECT_DIR=$(find project -name "settings.gradle*" -exec dirname {} \; | head -n 1)
+          echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
 
       - name: Build debug APK
-        run: gradle -p project assembleDebug
+        run: |
+          cd "$PROJECT_DIR"
+          if [ -f "./gradlew" ]; then
+            chmod +x ./gradlew
+            ./gradlew assembleDebug
+          else
+            gradle assembleDebug
+          fi
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: UuDai360-APK
-          path: project/app/build/outputs/apk/debug/app-debug.apk
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/app-debug.apk
